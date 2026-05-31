@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Donald-GPT — Consultas Inteligentes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <a class="logo" href="#">
+    <div class="logo-icon">🔧</div>
+    Donald<span>GPT</span>
+  </a>
+  <span class="header-badge">DonaldV2 · gemini-3.1-flash-lite</span>
+</header>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside>
+    <div>
+      <p class="sidebar-section-title">Ejemplos</p>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+
+        <button class="example-btn" onclick="setQuestion(this.dataset.q)" data-q="Muestra el teléfono del cliente con NIT 123456-7">
+          <div class="ex-tag ex-basic">Básico</div><br>
+          Teléfono de un cliente por NIT
+        </button>
+
+        <button class="example-btn" onclick="setQuestion(this.dataset.q)" data-q="Cuántas órdenes de trabajo hay por sucursal">
+          <div class="ex-tag ex-medio">Medio</div><br>
+          Órdenes por sucursal
+        </button>
+
+        <button class="example-btn" onclick="setQuestion(this.dataset.q)" data-q="Muestra el historial de servicios del vehículo con placa AAA-001">
+          <div class="ex-tag ex-medio">Medio</div><br>
+          Historial de un vehículo
+        </button>
+
+        <button class="example-btn" onclick="setQuestion(this.dataset.q)" data-q="Cual fue el total de ventas con IVA incluido en la sucursal de Escuintla durante 2024">
+          <div class="ex-tag ex-avanz">Avanzado</div><br>
+          Ventas con IVA por sucursal
+        </button>
+
+        <button class="example-btn" onclick="setQuestion(this.dataset.q)" data-q="Qué mecánico hizo más órdenes de trabajo">
+          <div class="ex-tag ex-avanz">Avanzado</div><br>
+          Mecánico más productivo
+        </button>
+
+        <button class="example-btn" onclick="setQuestion(this.dataset.q)" data-q="Cuántos clientes hay registrados en total">
+          <div class="ex-tag ex-basic">Básico</div><br>
+          Total de clientes
+        </button>
+
+        <button class="example-btn" onclick="setQuestion(this.dataset.q)" data-q="Lista los 10 materiales más vendidos">
+          <div class="ex-tag ex-medio">Medio</div><br>
+          Materiales más vendidos
+        </button>
+
+        <button class="example-btn" onclick="setQuestion(this.dataset.q)" data-q="Cuál es el promedio de salario por sucursal">
+          <div class="ex-tag ex-avanz">Avanzado</div><br>
+          Promedio de salarios
+        </button>
+
+      </div>
+    </div>
+
+    <div class="history-section">
+      <p class="sidebar-section-title">Historial</p>
+      <div class="history-list" id="history-list">
+        <span class="history-empty">Sin consultas aún</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+
+    <!-- INPUT -->
+    <div class="input-card">
+      <label class="input-label" for="question-input">Tu pregunta</label>
+      <textarea id="question-input" placeholder="Ej: ¿Cuántas órdenes atendió Juan Pérez en marzo 2024?" rows="2"></textarea>
+      <div class="input-footer">
+        <span class="input-hint">Presiona <kbd>Ctrl+Enter</kbd> para consultar</span>
+        <button id="send-btn" onclick="submitQuery()">
+          Consultar →
+        </button>
+      </div>
+    </div>
+
+    <!-- WELCOME -->
+    <div class="welcome" id="welcome-state">
+      <h1>Consulta <em>DonaldV2</em><br></h1>
+      <p>Escribe cualquier pregunta sobre los datos del taller y la IA generará el SQL y mostrará los resultados.</p>
+      <div class="welcome-grid">
+        <div class="welcome-card" onclick="setQuestion('Muestra los primeros 5 clientes')">
+          <div class="wc-level" style="color:var(--success)">Básico</div>
+          <p>Filtros simples y búsquedas directas</p>
+        </div>
+        <div class="welcome-card" onclick="setQuestion('Cuántas órdenes de trabajo hay por sucursal')">
+          <div class="wc-level" style="color:var(--accent)">Medio</div>
+          <p>Joins entre tablas relacionadas</p>
+        </div>
+        <div class="welcome-card" onclick="setQuestion('Cual fue el total de ventas en Escuintla durante 2024')">
+          <div class="wc-level" style="color:var(--error)">Avanzado</div>
+          <p>Agregaciones, fechas y cálculos</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOADING BAR -->
+    <div class="loading-bar" id="loading-bar"></div>
+
+    <!-- ERROR -->
+    <div class="error-card" id="error-card">
+      <div class="err-title">⚠ Error al procesar la consulta</div>
+      <div class="err-msg" id="error-msg"></div>
+    </div>
+
+    <!-- RESULTADO -->
+    <div class="result-card" id="result-card">
+      <div class="result-header">
+        <span class="result-question" id="result-question"></span>
+        <div class="result-meta">
+          <span class="badge badge-count" id="result-count"></span>
+          <span class="badge badge-success">✓ OK</span>
+        </div>
+      </div>
+      <div class="sql-block">
+        <div class="sql-block-label">SQL generado</div>
+        <div class="sql-code" id="sql-display"></div>
+      </div>
+      <div class="table-wrapper">
+        <table id="result-table">
+          <thead id="table-head"></thead>
+          <tbody id="table-body"></tbody>
+        </table>
+        <div class="state-msg" id="empty-msg" style="display:none">
+          <span class="state-icon">🔍</span>
+          No se encontraron registros para esta consulta.
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
